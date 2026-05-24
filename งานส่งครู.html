@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>ระบบรายรับรายจ่าย</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family: "Prompt", sans-serif;
+}
+
+body{
+    background: linear-gradient(135deg,#4facfe,#00f2fe);
+    min-height:100vh;
+}
+
+/* ---------- หน้าแรก ---------- */
+
+.cover{
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    color:white;
+    text-align:center;
+}
+
+.cover h1{
+    font-size:60px;
+    margin-bottom:20px;
+}
+
+.cover p{
+    font-size:22px;
+    margin-bottom:30px;
+}
+
+.start-btn{
+    padding:15px 40px;
+    border:none;
+    border-radius:50px;
+    font-size:20px;
+    cursor:pointer;
+    background:white;
+    color:#2193b0;
+    transition:0.3s;
+    font-weight:bold;
+}
+
+.start-btn:hover{
+    transform:scale(1.1);
+}
+
+/* ---------- ระบบ ---------- */
+
+.app{
+    display:none;
+    padding:30px;
+}
+
+.container{
+    max-width:900px;
+    margin:auto;
+    background:white;
+    padding:30px;
+    border-radius:20px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.2);
+}
+
+h2{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+/* ---------- สรุป ---------- */
+
+.summary{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:15px;
+    margin-bottom:20px;
+}
+
+.card{
+    padding:20px;
+    border-radius:15px;
+    color:white;
+    text-align:center;
+}
+
+.income-card{
+    background:#2ecc71;
+}
+
+.expense-card{
+    background:#e74c3c;
+}
+
+.balance-card{
+    background:#3498db;
+}
+
+.card h3{
+    margin-bottom:10px;
+}
+
+/* ---------- ฟอร์ม ---------- */
+
+.form-group{
+    margin-bottom:15px;
+}
+
+input,select{
+    width:100%;
+    padding:12px;
+    border-radius:10px;
+    border:1px solid #ccc;
+    font-size:16px;
+}
+
+button{
+    width:100%;
+    padding:14px;
+    border:none;
+    border-radius:10px;
+    background:#3498db;
+    color:white;
+    font-size:18px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#2980b9;
+}
+
+/* ---------- รายการ ---------- */
+
+.list{
+    margin-top:25px;
+}
+
+.item{
+    display:flex;
+    justify-content:space-between;
+    padding:15px;
+    border-radius:10px;
+    margin-bottom:10px;
+    color:white;
+    font-weight:bold;
+}
+
+.income{
+    background:#2ecc71;
+}
+
+.expense{
+    background:#e74c3c;
+}
+
+.month-box{
+    margin-bottom:20px;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- หน้าแรก -->
+<div class="cover" id="cover">
+
+    <h1>💰 ระบบรายรับรายจ่าย</h1>
+
+    <p>สรุปรายรับรายจ่ายรายเดือน</p>
+
+    <button class="start-btn" onclick="openApp()">
+        เริ่มใช้งาน
+    </button>
+
+</div>
+
+<!-- ระบบ -->
+<div class="app" id="app">
+
+    <div class="container">
+
+        <h2>บัญชีรายรับรายจ่าย</h2>
+
+        <!-- เลือกเดือน -->
+        <div class="month-box">
+            <input type="month" id="month">
+        </div>
+
+        <!-- สรุป -->
+        <div class="summary">
+
+            <div class="card income-card">
+                <h3>รายรับ</h3>
+                <h1 id="totalIncome">0</h1>
+            </div>
+
+            <div class="card expense-card">
+                <h3>รายจ่าย</h3>
+                <h1 id="totalExpense">0</h1>
+            </div>
+
+            <div class="card balance-card">
+                <h3>คงเหลือ</h3>
+                <h1 id="balance">0</h1>
+            </div>
+
+        </div>
+
+        <!-- ฟอร์ม -->
+        <div class="form-group">
+            <input type="text" id="detail" placeholder="รายละเอียด">
+        </div>
+
+        <div class="form-group">
+            <input type="number" id="amount" placeholder="จำนวนเงิน">
+        </div>
+
+        <div class="form-group">
+            <select id="type">
+                <option value="income">รายรับ</option>
+                <option value="expense">รายจ่าย</option>
+            </select>
+        </div>
+
+        <button onclick="addTransaction()">
+            เพิ่มรายการ
+        </button>
+
+        <!-- รายการ -->
+        <div class="list" id="list"></div>
+
+    </div>
+
+</div>
+
+<script>
+
+let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+
+// เปิดหน้าแอป
+function openApp(){
+
+    document.getElementById("cover").style.display = "none";
+    document.getElementById("app").style.display = "block";
+
+    const today = new Date();
+    const month = today.toISOString().slice(0,7);
+
+    document.getElementById("month").value = month;
+
+    showTransactions();
+
+}
+
+// เพิ่มรายการ
+function addTransaction(){
+
+    const detail = document.getElementById("detail").value;
+    const amount = parseFloat(document.getElementById("amount").value);
+    const type = document.getElementById("type").value;
+    const month = document.getElementById("month").value;
+
+    if(detail === "" || isNaN(amount)){
+
+        alert("กรุณากรอกข้อมูลให้ครบ");
+        return;
+
+    }
+
+    const data = {
+        detail,
+        amount,
+        type,
+        month
+    };
+
+    transactions.push(data);
+
+    localStorage.setItem(
+        "transactions",
+        JSON.stringify(transactions)
+    );
+
+    document.getElementById("detail").value = "";
+    document.getElementById("amount").value = "";
+
+    showTransactions();
+
+}
+
+// แสดงรายการ
+function showTransactions(){
+
+    const list = document.getElementById("list");
+
+    list.innerHTML = "";
+
+    const selectedMonth =
+        document.getElementById("month").value;
+
+    let income = 0;
+    let expense = 0;
+
+    transactions.forEach((item)=>{
+
+        if(item.month === selectedMonth){
+
+            const div = document.createElement("div");
+
+            div.classList.add("item");
+
+            if(item.type === "income"){
+
+                income += item.amount;
+
+                div.classList.add("income");
+
+                div.innerHTML = `
+                    <span>💵 ${item.detail}</span>
+                    <span>+ ${item.amount} บาท</span>
+                `;
+
+            }else{
+
+                expense += item.amount;
+
+                div.classList.add("expense");
+
+                div.innerHTML = `
+                    <span>🧾 ${item.detail}</span>
+                    <span>- ${item.amount} บาท</span>
+                `;
+
+            }
+
+            list.appendChild(div);
+
+        }
+
+    });
+
+    document.getElementById("totalIncome").innerText =
+        income.toLocaleString();
+
+    document.getElementById("totalExpense").innerText =
+        expense.toLocaleString();
+
+    document.getElementById("balance").innerText =
+        (income - expense).toLocaleString();
+
+}
+
+// เปลี่ยนเดือน
+document.getElementById("month")
+.addEventListener("change",showTransactions);
+
+</script>
+
+</body>
+</html>
